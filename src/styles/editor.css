@@ -10,6 +10,24 @@
   max-width: 720px;
 }
 
+.save-hint {
+  font-size: 12px;
+  text-align: right;
+  margin-bottom: 4px;
+  user-select: none;
+  min-height: 18px;
+  transition: color 0.2s;
+  color: transparent;
+}
+
+.save-hint--dirty {
+  color: var(--text-muted);
+}
+
+.save-hint--saved {
+  color: #4caf50;
+}
+
 .doc-title-input {
   width: 100%;
   font-size: 40px;

@@ -23,17 +23,50 @@ interface Props {
 export default function Editor({ docId, documents, onUpdate, onTitleChange }: Props) {
   const doc = documents.find(d => d.id === docId)
   const [title, setTitle] = useState(doc?.title ?? '')
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [isDirty, setIsDirty] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const titleRef = useRef(title)
+  const editorRef = useRef<ReturnType<typeof useEditor>>(null)
 
   useEffect(() => {
     setTitle(doc?.title ?? '')
+    titleRef.current = doc?.title ?? ''
+    setIsDirty(false)
   }, [docId, doc?.title])
+
+  const save = useCallback(async () => {
+    if (!editorRef.current) return
+    const currentTitle = titleRef.current
+    await onUpdate({
+      id: docId,
+      title: currentTitle || 'Untitled',
+      content: JSON.stringify(editorRef.current.getJSON()),
+    })
+    onTitleChange()
+    setIsDirty(false)
+    setSaved(true)
+    if (savedTimer.current) clearTimeout(savedTimer.current)
+    savedTimer.current = setTimeout(() => setSaved(false), 2000)
+  }, [docId, onUpdate, onTitleChange])
+
+  // Ctrl+S 저장
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault()
+        save()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [save])
 
   const insertImage = useCallback(async () => {
     const result = await window.api.invoke('image:import') as { fileName: string } | null
     if (!result) return
-    editor?.chain().focus().setImage({ src: `app-image://${result.fileName}` }).run()
-  }, [])  // eslint-disable-line
+    editorRef.current?.chain().focus().setImage({ src: `app-image://${result.fileName}` }).run()
+  }, [])
 
   const editor = useEditor({
     extensions: [
@@ -48,29 +81,20 @@ export default function Editor({ docId, documents, onUpdate, onTitleChange }: Pr
     content: (() => {
       try { return JSON.parse(doc?.content ?? '{}') } catch { return '' }
     })(),
-    onUpdate: ({ editor }) => {
-      if (saveTimer.current) clearTimeout(saveTimer.current)
-      saveTimer.current = setTimeout(() => {
-        onUpdate({ id: docId, content: JSON.stringify(editor.getJSON()) })
-      }, 500)
+    onUpdate: () => {
+      setIsDirty(true)
     },
   })
 
-  // insertImage가 editor를 참조하므로 editor 생성 후 재할당 필요
   useEffect(() => {
-    return () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current)
-    }
-  }, [])
+    editorRef.current = editor
+  }, [editor])
 
   function handleTitleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const v = e.target.value
     setTitle(v)
-    if (saveTimer.current) clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(async () => {
-      await onUpdate({ id: docId, title: v || 'Untitled' })
-      onTitleChange()
-    }, 400)
+    titleRef.current = v
+    setIsDirty(true)
   }
 
   function handleTitleKeyDown(e: React.KeyboardEvent) {
@@ -85,6 +109,9 @@ export default function Editor({ docId, documents, onUpdate, onTitleChange }: Pr
   return (
     <div className="editor-wrapper">
       <div className="editor-inner">
+        <div className={`save-hint ${saved ? 'save-hint--saved' : isDirty ? 'save-hint--dirty' : ''}`}>
+          {saved ? '저장됨' : isDirty ? 'Ctrl+S 로 저장' : ''}
+        </div>
         <input
           className="doc-title-input"
           value={title === 'Untitled' ? '' : title}
