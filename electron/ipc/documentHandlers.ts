@@ -12,6 +12,7 @@ export function registerDocumentHandlers() {
   })
 
   ipcMain.handle('documents:update', (_event, args: UpdateDocumentArgs) => {
+    console.log('[documents:update]', JSON.stringify(args).slice(0, 120))
     updateDocument(args)
   })
 

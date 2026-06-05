@@ -28,6 +28,7 @@ export function useDocuments() {
   }, [refresh])
 
   const updateDoc = useCallback(async (args: UpdateDocumentArgs): Promise<void> => {
+    if (args.content !== undefined) console.trace('[updateDoc] content 포함된 호출')
     await window.api.invoke('documents:update', args)
     setDocuments(prev =>
       prev.map(d => d.id === args.id ? { ...d, ...args } : d)

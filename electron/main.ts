@@ -8,7 +8,7 @@ import { ensureImagesDir } from './db/database'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 // vite-plugin-electron sets ELECTRON_RENDERER_URL when launching from Vite dev server
-const devServerUrl = process.env.ELECTRON_RENDERER_URL
+const devServerUrl = process.env.VITE_DEV_SERVER_URL
 
 // app-image:// 프로토콜 — 렌더러에서 로컬 이미지를 안전하게 참조
 protocol.registerSchemesAsPrivileged([

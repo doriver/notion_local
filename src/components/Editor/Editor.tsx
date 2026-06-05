@@ -37,6 +37,7 @@ export default function Editor({ docId, documents, onUpdate, onTitleChange }: Pr
 
   const save = useCallback(async () => {
     if (!editorRef.current) return
+    console.log('[save] called', new Error().stack)
     const currentTitle = titleRef.current
     await onUpdate({
       id: docId,
